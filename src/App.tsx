@@ -41,8 +41,6 @@ function App() {
     }
   }, [data, isLoading, query]);
 
-  console.log(movies);
-
   const onSelectMovie = (data: Movie) => {
     setModalMovie(data);
   };
