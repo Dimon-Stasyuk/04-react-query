@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./App.css";
 import SearchBar from "./components/SearchBar/SearchBar";
 import { SearchMovies } from "./services/movieService";
@@ -9,58 +9,63 @@ import MovieGrid from "./components/MovieGrid/MovieGrid";
 import Loader from "./components/Loader/Loader";
 import ErrorMessage from "./components/ErrorMessage/ErrorMessage";
 import MovieModal from "./components/MovieModal/MovieModal";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import Pagination from "./components/Pagination/Pagination";
 
 function App() {
-  const [movies, setMovies] = useState<Movie[] | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [error, setError] = useState<boolean>(false);
+  const [query, setQuery] = useState<string>("");
+  const [page, setPage] = useState<number>(1);
   const [modalMovie, setModalMovie] = useState<Movie | null>(null);
-  const [modalIsOpen, setModalIsOpen] = useState<boolean>(false);
 
   const modalClose = () => {
     setModalMovie(null);
-    setModalIsOpen(false);
   };
 
-  const handleSubmit = (query: string) => {
-    setMovies(null);
-    setIsLoading(true);
-    setError(false);
-    async function getMovies() {
-      try {
-        const data = await SearchMovies(query);
-        if (data.results.length === 0) {
-          toast.error("No movies found for your request.");
-          setMovies(null);
-          setIsLoading(false);
-          return;
-        }
-        setMovies(data.results);
-      } catch (error) {
-        setError(true);
-        console.log(error);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    getMovies();
+  const { data, error, isLoading } = useQuery({
+    queryKey: ["searchMovies", query, page],
+    queryFn: () => SearchMovies(query, page),
+    enabled: query !== "",
+    placeholderData: keepPreviousData,
+  });
+
+  const movies = data?.results ?? [];
+
+  const handleSubmit = (data: string) => {
+    setQuery(data);
+    setPage(1);
   };
+
+  useEffect(() => {
+    if (!isLoading && query !== "" && data && data.results.length === 0) {
+      toast.error("No movies found for your request.");
+    }
+  }, [data, isLoading, query]);
+
+  console.log(movies);
 
   const onSelectMovie = (data: Movie) => {
     setModalMovie(data);
-    setModalIsOpen(true);
   };
 
   return (
     <div>
       <Toaster position='top-center' reverseOrder={false} />
+
       <SearchBar onSubmit={handleSubmit} />
       {error && <ErrorMessage />}
       {isLoading && <Loader />}
       {!isLoading && !error && movies && movies.length > 0 && (
         <MovieGrid movies={movies} onSelect={onSelectMovie} />
       )}
-      {modalIsOpen && modalMovie !== null && (
+
+      {data?.total_pages && data?.total_pages > 1 && (
+        <Pagination
+          page={page}
+          setPage={setPage}
+          totalPages={data?.total_pages ?? 1}
+        />
+      )}
+      {modalMovie !== null && (
         <MovieModal onClose={modalClose} movie={modalMovie} />
       )}
     </div>

@@ -16,9 +16,12 @@ const options: AxiosRequestConfig = {
   },
 };
 
-export const SearchMovies = async (query: string): Promise<TMDBResponse> => {
+export const SearchMovies = async (
+  query: string,
+  page: number,
+): Promise<TMDBResponse> => {
   const { data } = await axios.get<TMDBResponse>(
-    `https://api.themoviedb.org/3/search/movie?query=${query}&include_adult=false&language=en-US&page=1`,
+    `https://api.themoviedb.org/3/search/movie?query=${query}&include_adult=false&language=en-US&page=${page}`,
     options,
   );
 
